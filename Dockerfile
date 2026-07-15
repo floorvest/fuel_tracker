@@ -24,7 +24,12 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
+RUN apk add --no-cache wget
+
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+
+COPY entrypoint.sh ./
+RUN chmod +x entrypoint.sh
 
 COPY --from=builder /app/package.json ./
 COPY --from=builder /app/next.config.ts ./
@@ -39,4 +44,4 @@ USER appuser
 
 EXPOSE 3000
 
-CMD ["npx", "next", "start", "-p", "3000", "-H", "0.0.0.0"]
+ENTRYPOINT ["/app/entrypoint.sh"]
