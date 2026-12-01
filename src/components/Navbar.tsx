@@ -33,6 +33,9 @@ export default function Navbar() {
                 <Link href="/entries" className={linkClass("/entries")}>
                   Entries
                 </Link>
+                <Link href="/calendar" className={linkClass("/calendar")}>
+                  Calendar
+                </Link>
                 <Link href="/fuel-types" className={linkClass("/fuel-types")}>
                   Fuel Types
                 </Link>
@@ -77,6 +80,9 @@ export default function Navbar() {
             </Link>
             <Link href="/entries" className={`block ${linkClass("/entries")}`} onClick={() => setMenuOpen(false)}>
               Entries
+            </Link>
+            <Link href="/calendar" className={`block ${linkClass("/calendar")}`} onClick={() => setMenuOpen(false)}>
+              Calendar
             </Link>
             <Link href="/fuel-types" className={`block ${linkClass("/fuel-types")}`} onClick={() => setMenuOpen(false)}>
               Fuel Types
