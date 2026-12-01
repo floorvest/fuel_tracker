@@ -6,6 +6,7 @@ export default auth((req) => {
   const isDashboardRoute = req.nextUrl.pathname.startsWith("/dashboard");
   const isFuelTypesRoute = req.nextUrl.pathname.startsWith("/fuel-types");
   const isEntriesRoute = req.nextUrl.pathname.startsWith("/entries");
+  const isCalendarRoute = req.nextUrl.pathname.startsWith("/calendar");
   const isProfileRoute = req.nextUrl.pathname.startsWith("/profile");
   const isApiRoute = req.nextUrl.pathname.startsWith("/api/");
 
@@ -13,6 +14,7 @@ export default auth((req) => {
     isDashboardRoute ||
     isFuelTypesRoute ||
     isEntriesRoute ||
+    isCalendarRoute ||
     isProfileRoute;
 
   if (isProtectedRoute && !isLoggedIn) {
