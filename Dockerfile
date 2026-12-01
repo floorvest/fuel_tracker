@@ -9,13 +9,15 @@ RUN npm install --ignore-scripts
 FROM node:22-alpine AS builder
 WORKDIR /app
 
+ENV NODE_ENV=production
+
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 # Prisma generate (skipped via --ignore-scripts in deps stage)
 RUN npx prisma generate
 
-# Build Next.js (ESLint + TS checks disabled in next.config.ts)
+# Build Next.js
 RUN npm run build
 
 # Stage 3: production - minimal runtime
