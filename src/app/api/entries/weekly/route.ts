@@ -32,16 +32,37 @@ interface WeeklyCompilation {
   days: DailyAggregate[];
 }
 
+/**
+ * ISO 8601 week number of a date.
+ * Uses the standard algorithm: Thursday of the week determines the year,
+ * and January 4th is always in week 1.
+ */
 function getISOWeek(date: Date): { week: number; year: number } {
   const d = new Date(date);
   d.setHours(0, 0, 0, 0);
-  // Thursday in current week decides the year
-  d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
-  const year = d.getFullYear();
-  const week = Math.ceil(
-    ((d.getTime() - new Date(year, 0, 1).getTime()) / 86400000 + 1) / 7,
-  );
-  return { week, year: week === 0 ? year - 1 : year };
+
+  // Get day of week where Monday = 0, Sunday = 6
+  const dayOfWeek = (d.getDay() + 6) % 7;
+
+  // Set to Thursday of the same ISO week
+  d.setDate(d.getDate() + 3 - dayOfWeek);
+
+  // Thursday's year is the ISO year
+  const isoYear = d.getFullYear();
+
+  // January 4th is always in ISO week 1
+  const jan4 = new Date(isoYear, 0, 4);
+  const jan4Day = (jan4.getDay() + 6) % 7;
+
+  // Monday of ISO week 1
+  const week1Monday = new Date(isoYear, 0, 4 - jan4Day);
+
+  // Days between the Thursday and week 1 Monday
+  const diffDays = (d.getTime() - week1Monday.getTime()) / 86400000;
+
+  const week = Math.floor(diffDays / 7) + 1;
+
+  return { week, year: isoYear };
 }
 
 function getWeekStart(week: number, year: number): Date {
@@ -54,6 +75,32 @@ function getWeekStart(week: number, year: number): Date {
   return weekStart;
 }
 
+/**
+ * Validate and parse year/month query parameters.
+ * Returns parsed values or null if invalid.
+ */
+function parseYearMonth(
+  yearParam: string | null,
+  monthParam: string | null,
+): { year: number; month: number } | null {
+  if (yearParam === null) return null;
+
+  const year = parseInt(yearParam, 10);
+  if (!Number.isFinite(year) || year < 2000 || year > 2100) {
+    return null;
+  }
+
+  if (monthParam !== null) {
+    const month = parseInt(monthParam, 10);
+    if (!Number.isFinite(month) || month < 0 || month > 11) {
+      return null;
+    }
+    return { year, month };
+  }
+
+  return null; // month is required for filtering in this endpoint
+}
+
 export async function GET(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
@@ -63,6 +110,8 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const yearParam = searchParams.get("year");
   const monthParam = searchParams.get("month");
+
+  const parsed = parseYearMonth(yearParam, monthParam);
 
   const entries = (await prisma.fuelEntry.findMany({
     where: { userId: session.user.id },
@@ -77,8 +126,8 @@ export async function GET(request: Request) {
   }>();
 
   for (const entry of entries) {
-    const { week, year } = getISOWeek(new Date(entry.date));
-    const key = `${year}-W${String(week).padStart(2, "0")}`;
+    const { week, year: isoYear } = getISOWeek(new Date(entry.date));
+    const key = `${isoYear}-W${String(week).padStart(2, "0")}`;
     const dateKey = entry.date.toISOString().slice(0, 10);
 
     if (!weekMap.has(key)) {
@@ -110,14 +159,13 @@ export async function GET(request: Request) {
     const weekEnd = new Date(weekStart);
     weekEnd.setDate(weekStart.getDate() + 6);
 
-    // Filter by year/month if provided
-    if (yearParam && yearNum !== parseInt(yearParam, 10)) continue;
-    if (monthParam) {
-      const month = parseInt(monthParam, 10);
+    // Filter by year/month if provided and valid
+    if (parsed) {
+      if (yearNum !== parsed.year) continue;
       // Include if any day of the week falls in that month
       const weekStartMonth = weekStart.getMonth();
       const weekEndMonth = weekEnd.getMonth();
-      if (weekStartMonth !== month && weekEndMonth !== month) continue;
+      if (weekStartMonth !== parsed.month && weekEndMonth !== parsed.month) continue;
     }
 
     const totalEntries = data.entries.length;

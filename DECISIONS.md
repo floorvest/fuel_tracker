@@ -29,3 +29,15 @@ Create a weekly fuel compilation at the calendar
 
 1. **New API endpoint** (`src/app/api/entries/weekly/route.ts`): Groups fuel entries by ISO week and returns compiled stats per week (total entries, liters, cost, average consumption, daily breakdown). Supports year/month filterin
 **Run ID:** f3c6a377-e332-4238-90f7-a5ad9740c61c
+
+---
+
+## [2026-12-01] Fix ISO week algorithm, input validation, and error handling
+
+**Task:** Fix the following code review issues (attempt 1):
+
+1. [CRITICAL] src/app/(dashboard)/calendar/page.tsx: Missing sanitization of URL parameters: `year` and `month` state values are used directly in the
+**Summary:** Fixed 7 code review issues across the calendar page and weekly API route:
+
+1. **Input sanitization (CRITICAL)**: Added `sanitizeYearMonth()` on the client and `parseYearMonth()` in the API to validate year (2000-2100) and month (0-11) before any fetch/database work. Invalid params now skip the reque
+**Run ID:** 83e8b3bc-0b81-4847-b0b4-b778cf12ed6e

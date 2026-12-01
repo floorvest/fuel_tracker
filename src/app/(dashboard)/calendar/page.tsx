@@ -40,10 +40,14 @@ function getWeeksInMonth(year: number, month: number): Date[][] {
   const weeks: Date[][] = [];
   let currentWeek: Date[] = [];
 
+  // Previous month for tail days: adjust year when month is 0 (January)
+  const prevMonth = month === 0 ? 11 : month - 1;
+  const prevMonthYear = month === 0 ? year - 1 : year;
+
   // Fill days before month start
   const prevLastDay = new Date(year, month, 0);
   for (let i = startDay - 1; i > 0; i--) {
-    const d = new Date(year, month - 1, prevLastDay.getDate() - i + 1);
+    const d = new Date(prevMonthYear, prevMonth, prevLastDay.getDate() - i + 1);
     currentWeek.push(d);
   }
 
@@ -59,8 +63,11 @@ function getWeeksInMonth(year: number, month: number): Date[][] {
   // Fill days after month end
   if (currentWeek.length > 0) {
     const remaining = 7 - currentWeek.length;
+    // Next month: adjust year when month is 11 (December)
+    const nextMonth = month === 11 ? 0 : month + 1;
+    const nextMonthYear = month === 11 ? year + 1 : year;
     for (let i = 1; i <= remaining; i++) {
-      currentWeek.push(new Date(year, month + 1, i));
+      currentWeek.push(new Date(nextMonthYear, nextMonth, i));
     }
     weeks.push(currentWeek);
   }
@@ -68,15 +75,55 @@ function getWeeksInMonth(year: number, month: number): Date[][] {
   return weeks;
 }
 
+/**
+ * ISO 8601 week number of a date.
+ * Uses the standard algorithm: Thursday of the week determines the year,
+ * and January 4th is always in week 1.
+ */
 function getISOWeek(date: Date): { week: number; year: number } {
   const d = new Date(date);
   d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
-  const y = d.getFullYear();
-  const w = Math.ceil(
-    ((d.getTime() - new Date(y, 0, 1).getTime()) / 86400000 + 1) / 7,
-  );
-  return { week: w, year: w === 0 ? y - 1 : y };
+
+  // Get day of week where Monday = 0, Sunday = 6
+  const dayOfWeek = (d.getDay() + 6) % 7;
+
+  // Set to Thursday of the same ISO week
+  d.setDate(d.getDate() + 3 - dayOfWeek);
+
+  // Thursday's year is the ISO year
+  const isoYear = d.getFullYear();
+
+  // January 4th is always in ISO week 1
+  const jan4 = new Date(isoYear, 0, 4);
+  const jan4Day = (jan4.getDay() + 6) % 7;
+
+  // Monday of ISO week 1
+  const week1Monday = new Date(isoYear, 0, 4 - jan4Day);
+
+  // Days between the Thursday and week 1 Monday
+  const diffDays = (d.getTime() - week1Monday.getTime()) / 86400000;
+
+  const week = Math.floor(diffDays / 7) + 1;
+
+  return { week, year: isoYear };
+}
+
+/**
+ * Validate that year and month are within reasonable bounds.
+ * Returns sanitized values or null if invalid.
+ */
+function sanitizeYearMonth(
+  year: unknown,
+  month: unknown,
+): { year: number; month: number } | null {
+  const y = Number(year);
+  const m = Number(month);
+
+  if (!Number.isFinite(y) || !Number.isFinite(m)) return null;
+  if (y < 2000 || y > 2100) return null;
+  if (m < 0 || m > 11) return null;
+
+  return { year: y, month: m };
 }
 
 export default function CalendarPage() {
@@ -85,14 +132,32 @@ export default function CalendarPage() {
   const [month, setMonth] = useState(today.getMonth());
   const [compilations, setCompilations] = useState<WeeklyCompilation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [expandedWeek, setExpandedWeek] = useState<string | null>(null);
 
   useEffect(() => {
+    const params = sanitizeYearMonth(year, month);
+    if (!params) {
+      setError("Invalid date parameters.");
+      setCompilations([]);
+      setLoading(false);
+      return;
+    }
+
+    setError(null);
     setLoading(true);
-    fetch(`/api/entries/weekly?year=${year}&month=${month}`)
-      .then((res) => res.json())
+    fetch(`/api/entries/weekly?year=${params.year}&month=${params.month}`)
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`Server responded with ${res.status}`);
+        }
+        return res.json();
+      })
       .then((data) => setCompilations(Array.isArray(data) ? data : []))
-      .catch(() => setCompilations([]))
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : "Failed to load weekly data.");
+        setCompilations([]);
+      })
       .finally(() => setLoading(false));
   }, [year, month]);
 
@@ -109,6 +174,7 @@ export default function CalendarPage() {
   }, [compilations]);
 
   function prevMonth() {
+    setExpandedWeek(null);
     if (month === 0) {
       setMonth(11);
       setYear(year - 1);
@@ -118,6 +184,7 @@ export default function CalendarPage() {
   }
 
   function nextMonth() {
+    setExpandedWeek(null);
     if (month === 11) {
       setMonth(0);
       setYear(year + 1);
@@ -127,6 +194,7 @@ export default function CalendarPage() {
   }
 
   function goToToday() {
+    setExpandedWeek(null);
     setYear(today.getFullYear());
     setMonth(today.getMonth());
   }
@@ -246,6 +314,13 @@ export default function CalendarPage() {
           <p className="text-2xl font-bold text-blue-600">${monthTotals.cost.toFixed(2)}</p>
         </div>
       </div>
+
+      {/* Error banner */}
+      {error && (
+        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-4 text-red-700 dark:text-red-300 text-sm">
+          {error}
+        </div>
+      )}
 
       {/* Calendar Grid */}
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow overflow-hidden">
