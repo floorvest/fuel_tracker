@@ -22,23 +22,23 @@ interface CalendarData {
 export default function CalendarPage() {
   const [data, setData] = useState<CalendarData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [currentDate, setCurrentDate] = useState(new Date());
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth() + 1;
 
-  const fetchData = () => {
+  useEffect(() => {
     setLoading(true);
+    setError(null);
     fetch(`/api/calendar/weekly-consumption?year=${year}&month=${month}`)
       .then((r) => r.json())
       .then(setData)
-      .catch(() => {})
+      .catch((err) => {
+        console.error("Failed to load calendar data:", err);
+        setError("Failed to load calendar data. Please try again.");
+      })
       .finally(() => setLoading(false));
-  };
-
-  useEffect(() => {
-    fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [year, month]);
 
   const prevMonth = () => {
@@ -134,6 +134,10 @@ export default function CalendarPage() {
       {loading ? (
         <div className="flex justify-center py-12">
           <p className="text-gray-500">Loading calendar...</p>
+        </div>
+      ) : error ? (
+        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded text-center">
+          {error}
         </div>
       ) : (
         <div className="space-y-4">

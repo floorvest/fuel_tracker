@@ -17,12 +17,17 @@ interface FuelEntry {
 export default function EntriesPage() {
   const [entries, setEntries] = useState<FuelEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchEntries = () => {
+    setError(null);
     fetch("/api/entries")
       .then((r) => r.json())
       .then(setEntries)
-      .catch(() => {})
+      .catch((err) => {
+        console.error("Failed to load entries:", err);
+        setError("Failed to load entries. Please try again.");
+      })
       .finally(() => setLoading(false));
   };
 
@@ -43,6 +48,14 @@ export default function EntriesPage() {
 
   if (loading) {
     return <p className="text-gray-500 py-8 text-center">Loading entries...</p>;
+  }
+
+  if (error) {
+    return (
+      <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded text-center">
+        {error}
+      </div>
+    );
   }
 
   return (

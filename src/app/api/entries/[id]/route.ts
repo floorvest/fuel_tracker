@@ -53,6 +53,10 @@ export async function PUT(
     const parsedLiters = parseFloat(litersAdded);
     const parsedCost = cost ? parseFloat(cost) : null;
 
+    if (parsedOdometer <= 0 || parsedLiters <= 0) {
+      return NextResponse.json({ error: "Invalid values" }, { status: 400 });
+    }
+
     const fuelType = await prisma.fuelType.findUnique({ where: { id: fuelTypeId } });
     if (!fuelType || fuelType.userId !== session.user.id) {
       return NextResponse.json({ error: "Invalid fuel type" }, { status: 400 });
