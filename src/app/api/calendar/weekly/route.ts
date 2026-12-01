@@ -35,14 +35,14 @@ export async function GET() {
 
   for (const entry of entries) {
     const d = new Date(entry.date);
-    // Get Monday of that week
-    const dayOfWeek = d.getDay(); // 0=Sun, 1=Mon, ...
+    // Get Monday of that week using UTC methods to avoid timezone shifts
+    const dayOfWeek = d.getUTCDay(); // 0=Sun, 1=Mon, ...
     const monday = new Date(d);
-    monday.setDate(d.getDate() - ((dayOfWeek + 6) % 7));
-    monday.setHours(0, 0, 0, 0);
+    monday.setUTCDate(d.getUTCDate() - ((dayOfWeek + 6) % 7));
+    monday.setUTCHours(0, 0, 0, 0);
     const sunday = new Date(monday);
-    sunday.setDate(monday.getDate() + 6);
-    sunday.setHours(23, 59, 59, 999);
+    sunday.setUTCDate(monday.getUTCDate() + 6);
+    sunday.setUTCHours(23, 59, 59, 999);
 
     const weekKey = monday.toISOString().slice(0, 10);
 
