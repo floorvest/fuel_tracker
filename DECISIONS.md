@@ -17,3 +17,15 @@ Build a full‑stack Next.js 14 (App Router) fuel tracker with PostgreSQL (via P
 - Full CRUD: fuel types, fuel entries with automatic consumption calculation
 - Dashboard with su
 **Run ID:** 5cf3563a-f2e6-4c02-9778-7de62d1e01af
+
+---
+
+## [2026-12-01] Add weekly fuel compilation calendar page
+
+**Task:** Create a weekly fuel compilation at the calendar
+
+Create a weekly fuel compilation at the calendar
+**Summary:** Added a weekly fuel compilation calendar feature with three changes:
+
+1. **New API endpoint** (`src/app/api/entries/weekly/route.ts`): Groups fuel entries by ISO week and returns compiled stats per week (total entries, liters, cost, average consumption, daily breakdown). Supports year/month filterin
+**Run ID:** f3c6a377-e332-4238-90f7-a5ad9740c61c

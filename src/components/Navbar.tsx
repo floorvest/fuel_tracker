@@ -17,6 +17,14 @@ export default function Navbar() {
         : "text-gray-300 hover:bg-blue-600 hover:text-white"
     }`;
 
+  const navLinks = [
+    { href: "/dashboard", label: "Dashboard" },
+    { href: "/entries", label: "Entries" },
+    { href: "/calendar", label: "Calendar" },
+    { href: "/fuel-types", label: "Fuel Types" },
+    { href: "/profile", label: "Profile" },
+  ];
+
   return (
     <nav className="bg-blue-800 shadow-lg">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -27,18 +35,15 @@ export default function Navbar() {
             </Link>
             <div className="hidden md:block ml-10">
               <div className="flex space-x-2">
-                <Link href="/dashboard" className={linkClass("/dashboard")}>
-                  Dashboard
-                </Link>
-                <Link href="/entries" className={linkClass("/entries")}>
-                  Entries
-                </Link>
-                <Link href="/fuel-types" className={linkClass("/fuel-types")}>
-                  Fuel Types
-                </Link>
-                <Link href="/profile" className={linkClass("/profile")}>
-                  Profile
-                </Link>
+                {navLinks.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={linkClass(link.href)}
+                  >
+                    {link.label}
+                  </Link>
+                ))}
               </div>
             </div>
           </div>
@@ -72,18 +77,16 @@ export default function Navbar() {
       {menuOpen && (
         <div className="md:hidden">
           <div className="px-2 pt-2 pb-3 space-y-1">
-            <Link href="/dashboard" className={`block ${linkClass("/dashboard")}`} onClick={() => setMenuOpen(false)}>
-              Dashboard
-            </Link>
-            <Link href="/entries" className={`block ${linkClass("/entries")}`} onClick={() => setMenuOpen(false)}>
-              Entries
-            </Link>
-            <Link href="/fuel-types" className={`block ${linkClass("/fuel-types")}`} onClick={() => setMenuOpen(false)}>
-              Fuel Types
-            </Link>
-            <Link href="/profile" className={`block ${linkClass("/profile")}`} onClick={() => setMenuOpen(false)}>
-              Profile
-            </Link>
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`block ${linkClass(link.href)}`}
+                onClick={() => setMenuOpen(false)}
+              >
+                {link.label}
+              </Link>
+            ))}
             <button
               onClick={() => signOut({ callbackUrl: "/login" })}
               className="block w-full text-left px-3 py-2 rounded-md text-sm font-medium text-red-300 hover:bg-red-600 hover:text-white"
